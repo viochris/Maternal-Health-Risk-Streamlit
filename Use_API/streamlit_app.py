@@ -185,7 +185,7 @@ if submitted:
                         </p>
                         <hr style='border-color: #333333;'>
                         <p style='color: #A0A0A0; margin-bottom: 5px; font-size: 14px; font-family: sans-serif;'>
-                            📊 <strong>Probability Breakdown:</strong> Low: {low_risk_score} | Mid: {mid_risk_score} | High: {high_risk_score}
+                            📊 <strong>Probability Breakdown:</strong> Low: {low_risk_score_percentage}% | Mid: {mid_risk_score_percentage}% | High: {high_risk_score_percentage}%
                         </p>
                         <p style='color: #A0A0A0; margin-bottom: 0; font-size: 14px; font-family: sans-serif;'>
                             🤖 <strong>Model Confidence Score:</strong> {prediction_conf}
