@@ -1,23 +1,28 @@
 # ==============================================================================
-# 1. IMPORT NECESSARY LIBRARIES
+# 0. REQUIRED LIBRARIES & DEPENDENCIES
 # ==============================================================================
-import streamlit as st
+# --- Third-Party Libraries ---
 import requests
+
+# --- Web Dashboard Framework ---
+import streamlit as st
 import streamlit.components.v1 as components
 
+
 # ==============================================================================
-# 2. GLOBAL CONFIGURATION
+# 1. GLOBAL CONFIGURATION
 # ==============================================================================
 # Remote FastAPI backend URL handling the core machine learning inference operations.
 MATERNAL_HEALTH_RISK_BASE_URL = "https://silvio0-maternal-health-api.hf.space"
 
+
 # ==============================================================================
-# 3. STREAMLIT PAGE CONFIGURATION & UI SETUP
+# 2. STREAMLIT PAGE CONFIGURATION & UI SETUP
 # ==============================================================================
 st.set_page_config(
-    page_title="Maternal Health AI Predictor", 
-    page_icon="🩺", 
-    layout="centered"
+    page_title="Maternal Health AI Predictor",
+    page_icon="🩺",
+    layout="centered",
 )
 
 # Custom CSS defining the visual hierarchy and color palette for the Hero Section.
@@ -25,37 +30,37 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-    .hero-container { 
-        text-align: center; 
-        padding-bottom: 2rem; 
+    .hero-container {
+        text-align: center;
+        padding-bottom: 1.5rem;
     }
 
-    .gradient-text { 
-        font-size: 2.8rem; 
-        font-weight: 800; 
-        background: -webkit-linear-gradient(45deg, #00C9FF, #92FE9D); 
-        -webkit-background-clip: text; 
-        -webkit-text-fill-color: transparent; 
-        margin-bottom: 0.5rem; 
+    .gradient-text {
+        font-size: 2.8rem;
+        font-weight: 800;
+        background: -webkit-linear-gradient(45deg, #00C9FF, #92FE9D);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 0.5rem;
     }
 
-    .sub-hook { 
-        font-size: 1.2rem; 
-        font-weight: 500; 
-        color: #A0AEC0; 
-        margin-bottom: 2rem; 
+    .sub-hook {
+        font-size: 1.2rem;
+        font-weight: 500;
+        color: #A0AEC0;
+        margin-bottom: 2rem;
     }
 
-    .description-box { 
-        background-color: #1E1E2E; 
-        padding: 1.5rem 2rem; 
-        border-radius: 8px; 
-        border-left: 4px solid #00C9FF; 
-        text-align: left; 
-        font-size: 1rem; 
-        line-height: 1.6; 
-        color: #E2E8F0; 
-        margin-top: 1.5rem; 
+    .description-box {
+        background-color: #1E1E2E;
+        padding: 1.5rem 2rem;
+        border-radius: 8px;
+        border-left: 4px solid #00C9FF;
+        text-align: left;
+        font-size: 1rem;
+        line-height: 1.6;
+        color: #E2E8F0;
+        margin-top: 1.5rem;
     }
     </style>
 
@@ -68,13 +73,20 @@ st.markdown(
         </div>
     </div>
     """,
-    unsafe_allow_html=True
+    unsafe_allow_html=True,
 )
 
+# Medical disclaimer banner positioned cleanly between the hero section and the input form.
+st.warning(
+    "⚠️ This tool is a technical demonstration and not a medical diagnosis. "
+    "For any concern during pregnancy, contact a doctor or midwife."
+)
+
+
 # ==============================================================================
-# 4. PATIENT DATA INPUT FORM
+# 3. PATIENT DATA INPUT FORM
 # ==============================================================================
-# Context manager batching input components into a single submission payload 
+# Context manager batching input components into a single submission payload
 # to prevent redundant API calls on every keystroke.
 with st.form("maternal_health_form"):
     st.markdown("### 🏥 Patient Clinical Metrics")
@@ -88,7 +100,7 @@ with st.form("maternal_health_form"):
             value=25,
             min_value=10,
             max_value=70,
-            help="Enter the patient's age."
+            help="Enter the patient's age.",
         )
 
         systolic_bp = st.number_input(
@@ -96,15 +108,15 @@ with st.form("maternal_health_form"):
             value=120,
             min_value=70,
             max_value=160,
-            help="Upper blood pressure metric."
+            help="Upper blood pressure metric.",
         )
 
         diastolic_bp = st.number_input(
             label="Diastolic BP (mmHg)",
             value=80,
-            min_value=49, 
+            min_value=49,
             max_value=100,
-            help="Lower blood pressure metric."
+            help="Lower blood pressure metric.",
         )
 
     with col2:
@@ -113,7 +125,7 @@ with st.form("maternal_health_form"):
             value=7.5,
             min_value=6.0,
             max_value=19.0,
-            help="Patient's blood sugar level."
+            help="Patient's blood sugar level.",
         )
 
         body_temp = st.number_input(
@@ -121,28 +133,32 @@ with st.form("maternal_health_form"):
             value=98.6,
             min_value=98.0,
             max_value=103.0,
-            help="Core body temperature in Fahrenheit."
+            help="Core body temperature in Fahrenheit.",
         )
 
         heart_rate = st.number_input(
             label="Heart Rate (BPM)",
             value=75,
-            min_value=60, 
+            min_value=60,
             max_value=90,
-            help="Resting heart rate in beats per minute."
+            help="Resting heart rate in beats per minute.",
         )
 
     submitted = st.form_submit_button("Analyze Health Risk 🚀", use_container_width=True)
-    
+
+
+# ==============================================================================
+# 4. PREDICTION EXECUTION & LIME EXPLANATION
+# ==============================================================================
 if submitted:
-    # Standardized dictionary mirroring the Pydantic schema required by the remote FastAPI endpoint.
+    # Standardized dictionary mirroring the schema required by the remote FastAPI endpoint.
     payload = {
         "age": age,
         "systolic_bp": systolic_bp,
         "diastolic_bp": diastolic_bp,
         "blood_glucose": blood_glucose,
         "body_temp": body_temp,
-        "heart_rate": heart_rate
+        "heart_rate": heart_rate,
     }
 
     try:
@@ -150,26 +166,36 @@ if submitted:
         # A. FETCH PREDICTION
         # ---------------------------------------------------------
         with st.spinner("🤖 AI is analyzing patient metrics for health risk..."):
-            response_pred = requests.post(f"{MATERNAL_HEALTH_RISK_BASE_URL}/predict", data=payload, timeout=15)
+            response_pred = requests.post(
+                f"{MATERNAL_HEALTH_RISK_BASE_URL}/predict",
+                data=payload,
+                timeout=15,
+            )
 
             # Strict validation ensuring the HTTP request completed successfully before JSON parsing.
             if response_pred and response_pred.status_code == 200:
                 pred_data = response_pred.json()
 
-                # .get() ensures safe extraction; variables fall back to None if keys are absent.
+                # .get() ensures safe extraction; variables fall back to default/None if keys are absent.
                 prediction = pred_data.get("prediction", "")
                 prediction_conf = pred_data.get("prediction_conf", "")
                 low_risk_score = pred_data.get("low_risk_score")
                 mid_risk_score = pred_data.get("mid_risk_score")
                 high_risk_score = pred_data.get("high_risk_score")
 
-                # Explicit 'is not None' checks prevent a legitimate 0.0 probability score 
+                # Explicit 'is not None' checks prevent a legitimate 0.0 probability score
                 # from being erroneously evaluated as a missing metric.
-                if not all([prediction, prediction_conf, low_risk_score is not None, mid_risk_score is not None, high_risk_score is not None]):
+                if not all([
+                    prediction,
+                    prediction_conf,
+                    low_risk_score is not None,
+                    mid_risk_score is not None,
+                    high_risk_score is not None,
+                ]):
                     st.error("🚨 **[API ERROR]** The API returned an incomplete prediction response. Missing key metrics.")
                     st.stop()
 
-                # Conversion of raw float probabilities into formatted percentage integers for UI rendering.
+                # Conversion of raw float probabilities into formatted percentage values for UI rendering.
                 low_risk_score_percentage = round((low_risk_score * 100), 2)
                 mid_risk_score_percentage = round((mid_risk_score * 100), 2)
                 high_risk_score_percentage = round((high_risk_score * 100), 2)
@@ -193,7 +219,7 @@ if submitted:
                     </div>
                     <br><br>
                     """,
-                    unsafe_allow_html=True
+                    unsafe_allow_html=True,
                 )
 
                 # Visual progress bars representing the continuous probability distribution.
@@ -201,9 +227,12 @@ if submitted:
                 st.progress(low_risk_score, text=f"Low Risk Probability: {low_risk_score_percentage}%")
                 st.progress(mid_risk_score, text=f"Mid Risk Probability: {mid_risk_score_percentage}%")
                 st.progress(high_risk_score, text=f"High Risk Probability: {high_risk_score_percentage}%")
-            
+
             else:
-                st.error(f"🚨 **API Error [{response_pred.status_code if response_pred else 'Unknown'}]:** {response_pred.text if response_pred else 'No response'}")
+                st.error(
+                    f"🚨 **API Error [{response_pred.status_code if response_pred else 'Unknown'}]:** "
+                    f"{response_pred.text if response_pred else 'No response'}"
+                )
                 st.stop()
 
         st.markdown("<br>", unsafe_allow_html=True)
@@ -212,7 +241,11 @@ if submitted:
         # B. FETCH LIME EXPLANATION
         # ---------------------------------------------------------
         with st.spinner("🔍 AI is generating the reasoning behind this prediction..."):
-            response_explain = requests.post(f"{MATERNAL_HEALTH_RISK_BASE_URL}/explain", data=payload, timeout=30)
+            response_explain = requests.post(
+                f"{MATERNAL_HEALTH_RISK_BASE_URL}/explain",
+                data=payload,
+                timeout=30,
+            )
 
             if response_explain and response_explain.status_code == 200:
                 explain_data = response_explain.json()
@@ -241,34 +274,39 @@ if submitted:
                     {html_data}
                 </div>
                 """
-                
+
                 # Streamlit component rendering the raw JavaScript-dependent HTML within an isolated iframe architecture.
                 components.html(lime_html_with_bg, height=850, scrolling=True)
 
             else:
-                st.error(f"🚨 **Explanation API Error [{response_explain.status_code if response_explain else 'Unknown'}]:** {response_explain.text if response_explain else 'No response'}")
+                st.error(
+                    f"🚨 **Explanation API Error [{response_explain.status_code if response_explain else 'Unknown'}]:** "
+                    f"{response_explain.text if response_explain else 'No response'}"
+                )
                 st.stop()
 
     # ---------------------------------------------------------
     # EXCEPTION HANDLING & ERROR ROUTING (NETWORK / API LEVEL)
     # ---------------------------------------------------------
-    
     # 1. Handling DNS failures, connection refusals, or offline remote servers.
     except requests.exceptions.ConnectionError:
-        st.error(f"🚨 **[NETWORK ERROR]** Could not connect to the API server at `{MATERNAL_HEALTH_RISK_BASE_URL}`. Please verify server status.")
+        st.error(
+            f"🚨 **[NETWORK ERROR]** Could not connect to the API server at `{MATERNAL_HEALTH_RISK_BASE_URL}`. "
+            "Please verify server status."
+        )
         st.stop()
-        
+
     # 2. Handling requests that exceed the designated synchronous timeout bounds.
     except requests.exceptions.Timeout:
         st.error("🚨 **[TIMEOUT ERROR]** The API request exceeded the maximum allowed response time and was safely aborted.")
         st.stop()
-        
+
     # 3. Handling API responses that break JSON format specifications (e.g., 502 HTML error pages).
     except requests.exceptions.JSONDecodeError:
         st.error("🚨 **[DATA ERROR]** Received an invalid JSON response format from the API server.")
         st.stop()
-        
-    # 4, 5, 6. Routing internal dictionary parsing failures and generalized unhandled exceptions.
+
+    # 4. Routing internal dictionary parsing failures and generalized unhandled exceptions.
     except Exception as e:
         error_type = type(e).__name__
         error_msg = str(e).lower()
@@ -279,12 +317,16 @@ if submitted:
         elif error_type == "TypeError" or "type" in error_msg:
             st.error(f"🚨 **[DATA ERROR]** Incompatible data type encountered during API JSON parsing. Details: `{error_raw}`")
         else:
-            st.error(f"🚨 **[UNKNOWN ERROR]** An unexpected system error occurred during API execution. Type: `{error_type}`. Details: `{error_raw}`")
-        
+            st.error(
+                f"🚨 **[UNKNOWN ERROR]** An unexpected system error occurred during API execution. "
+                f"Type: `{error_type}`. Details: `{error_raw}`"
+            )
+
         st.stop()
 
+
 # ==============================================================================
-# FOOTER CONFIGURATION
+# 5. FOOTER CONFIGURATION
 # ==============================================================================
 st.markdown("<br><br>", unsafe_allow_html=True)
 st.markdown("---")
@@ -296,12 +338,12 @@ st.markdown(
             🛠️ <strong>Built With:</strong> Frontend UI (Streamlit) | Backend API (FastAPI) | Machine Learning (Scikit-Learn) | Explainable AI (LIME) | Data Processing (Pandas & Numpy)
         </p>
         <p style='margin-bottom: 8px;'>
-            👨‍💻 Developed by <strong>Silvio Christian Joe</strong> &nbsp;|&nbsp; <a href='https://github.com/viochris' target='_blank' style='color: #00C9FF; text-decoration: none;'>GitHub (@viochris)</a>
+            👨‍💻 Developed by <strong>Silvio Christian Joe</strong>  |  <a href='https://github.com/viochris' target='_blank' style='color: #00C9FF; text-decoration: none;'>GitHub (@viochris)</a>
         </p>
         <p style='margin-bottom: 0; font-size: 12px; color: #718096;'>
             API Target: <code>{MATERNAL_HEALTH_RISK_BASE_URL}</code>
         </p>
     </div>
     """,
-    unsafe_allow_html=True
+    unsafe_allow_html=True,
 )
