@@ -1,66 +1,67 @@
 # ==============================================================================
-# 1. IMPORT NECESSARY LIBRARIES
+# 0. REQUIRED LIBRARIES & DEPENDENCIES
 # ==============================================================================
+# --- Web Dashboard Framework ---
 import streamlit as st
-import requests
-import datetime
 import streamlit.components.v1 as components
 
+# --- Local Module Imports ---
 # Importing the core machine learning and data processing pipelines from the external module
 # This keeps the main UI file clean and separates the frontend from the backend logic
-from function import prepare_data, predict, explain
+from function import explain, predict, prepare_data
+
 
 # ==============================================================================
-# 2. STREAMLIT PAGE CONFIGURATION & UI SETUP
+# 1. STREAMLIT PAGE CONFIGURATION & UI SETUP
 # ==============================================================================
 # Must be the very first Streamlit command executed to configure the browser tab and layout
 st.set_page_config(
-    page_title="Maternal Health AI Predictor", 
-    page_icon="🩺", 
-    layout="centered"
+    page_title="Maternal Health AI Predictor",
+    page_icon="🩺",
+    layout="centered",
 )
 
 # Custom CSS & Hero Section for a Modern Medical Dashboard Look
-# We inject raw HTML/CSS to bypass Streamlit's default styling constraints 
+# We inject raw HTML/CSS to bypass Streamlit's default styling constraints
 # and create a premium, clinical-themed gradient aesthetic.
 st.markdown(
     """
     <style>
     /* Main Container */
-    .hero-container { 
-        text-align: center; 
-        padding-bottom: 2rem; 
+    .hero-container {
+        text-align: center;
+        padding-bottom: 1.5rem;
     }
 
     /* Gradient Title - Clinical / Health Theme */
-    .gradient-text { 
-        font-size: 2.8rem; 
-        font-weight: 800; 
-        background: -webkit-linear-gradient(45deg, #00C9FF, #92FE9D); 
-        -webkit-background-clip: text; 
-        -webkit-text-fill-color: transparent; 
-        margin-bottom: 0.5rem; 
+    .gradient-text {
+        font-size: 2.8rem;
+        font-weight: 800;
+        background: -webkit-linear-gradient(45deg, #00C9FF, #92FE9D);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 0.5rem;
     }
 
     /* Sub-hook styling */
-    .sub-hook { 
-        font-size: 1.2rem; 
-        font-weight: 500; 
-        color: #A0AEC0; 
-        margin-bottom: 2rem; 
+    .sub-hook {
+        font-size: 1.2rem;
+        font-weight: 500;
+        color: #A0AEC0;
+        margin-bottom: 2rem;
     }
 
     /* Description Box with Medical Cyan Accent Border */
-    .description-box { 
-        background-color: #1E1E2E; 
-        padding: 1.5rem 2rem; 
-        border-radius: 8px; 
-        border-left: 4px solid #00C9FF; 
-        text-align: left; 
-        font-size: 1rem; 
-        line-height: 1.6; 
-        color: #E2E8F0; 
-        margin-top: 1.5rem; 
+    .description-box {
+        background-color: #1E1E2E;
+        padding: 1.5rem 2rem;
+        border-radius: 8px;
+        border-left: 4px solid #00C9FF;
+        text-align: left;
+        font-size: 1rem;
+        line-height: 1.6;
+        color: #E2E8F0;
+        margin-top: 1.5rem;
     }
     </style>
 
@@ -73,13 +74,20 @@ st.markdown(
         </div>
     </div>
     """,
-    unsafe_allow_html=True
+    unsafe_allow_html=True,
 )
 
+# Medical disclaimer banner positioned cleanly between the hero section and the input form
+st.warning(
+    "⚠️ This tool is a technical demonstration and not a medical diagnosis. "
+    "For any concern during pregnancy, contact a doctor or midwife."
+)
+
+
 # ==============================================================================
-# 3. PATIENT DATA INPUT FORM
+# 2. PATIENT DATA INPUT FORM
 # ==============================================================================
-# Using st.form ensures that the UI does NOT trigger a full script rerun every time 
+# Using st.form ensures that the UI does NOT trigger a full script rerun every time
 # a user adjusts a single number. The model will only execute when the submit button is clicked.
 with st.form("maternal_health_form"):
     st.markdown("### 🏥 Patient Clinical Metrics")
@@ -93,7 +101,7 @@ with st.form("maternal_health_form"):
             value=25,
             min_value=10,
             max_value=70,
-            help="Enter the patient's age in years."
+            help="Enter the patient's age in years.",
         )
 
         systolic_bp = st.number_input(
@@ -101,15 +109,15 @@ with st.form("maternal_health_form"):
             value=120,
             min_value=70,
             max_value=160,
-            help="Upper blood pressure metric (pressure in arteries when the heart beats)."
+            help="Upper blood pressure metric (pressure in arteries when the heart beats).",
         )
 
         diastolic_bp = st.number_input(
             label="Diastolic BP (mmHg)",
             value=80,
-            min_value=49, 
+            min_value=49,
             max_value=100,
-            help="Lower blood pressure metric (pressure in arteries when the heart rests)."
+            help="Lower blood pressure metric (pressure in arteries when the heart rests).",
         )
 
     with col2:
@@ -118,7 +126,7 @@ with st.form("maternal_health_form"):
             value=7.5,
             min_value=6.0,
             max_value=19.0,
-            help="Patient's blood sugar level."
+            help="Patient's blood sugar level.",
         )
 
         body_temp = st.number_input(
@@ -126,20 +134,24 @@ with st.form("maternal_health_form"):
             value=98.6,
             min_value=98.0,
             max_value=103.0,
-            help="Core body temperature measured in Fahrenheit."
+            help="Core body temperature measured in Fahrenheit.",
         )
 
         heart_rate = st.number_input(
             label="Heart Rate (BPM)",
             value=75,
-            min_value=60, 
+            min_value=60,
             max_value=90,
-            help="Resting heart rate in beats per minute."
+            help="Resting heart rate in beats per minute.",
         )
 
     # Form submission button that triggers the ML pipeline below
     submitted = st.form_submit_button("Analyze Health Risk 🚀", use_container_width=True)
 
+
+# ==============================================================================
+# 3. PREDICTION EXECUTION & LIME EXPLANATION
+# ==============================================================================
 if submitted:
     try:
         # ---------------------------------------------------------
@@ -147,17 +159,16 @@ if submitted:
         # ---------------------------------------------------------
         # Using st.spinner to provide visual feedback while the CPU processes the data
         with st.spinner("🤖 AI is analyzing patient metrics for health risk..."):
-            
             # Construct the DataFrame using the imported function
             df_testing = prepare_data(
                 age=age,
-                systolic_bp=systolic_bp, 
-                diastolic_bp=diastolic_bp, 
-                blood_glucose=blood_glucose, 
-                body_temp=body_temp, 
-                heart_rate=heart_rate
+                systolic_bp=systolic_bp,
+                diastolic_bp=diastolic_bp,
+                blood_glucose=blood_glucose,
+                body_temp=body_temp,
+                heart_rate=heart_rate,
             )
-            
+
             # Safely halt if DataFrame construction fails
             if df_testing is None:
                 st.error("🚨 **[DATA ERROR]** Failed to prepare the input metrics for prediction.")
@@ -167,7 +178,13 @@ if submitted:
             prediction, prediction_conf, low_risk_score, mid_risk_score, high_risk_score = predict(df_testing)
 
             # Validate that all required metrics were successfully returned
-            if not all([prediction, prediction_conf, low_risk_score is not None, mid_risk_score is not None, high_risk_score is not None]):
+            if not all([
+                prediction,
+                prediction_conf,
+                low_risk_score is not None,
+                mid_risk_score is not None,
+                high_risk_score is not None,
+            ]):
                 st.error("🚨 **[MODEL ERROR]** The model returned incomplete prediction metrics.")
                 st.stop()
 
@@ -194,7 +211,7 @@ if submitted:
                 </div>
                 <br>
                 """,
-                unsafe_allow_html=True
+                unsafe_allow_html=True,
             )
 
             # Render visual progress bars for probability distribution
@@ -209,17 +226,16 @@ if submitted:
         # 2. FETCH LIME EXPLANATION (LOCAL GENERATION)
         # ---------------------------------------------------------
         with st.spinner("🔍 AI is generating the reasoning behind this prediction..."):
-            
             # Re-prepare data for isolated LIME generation
             df_testing_lime = prepare_data(
-                age=age, 
-                systolic_bp=systolic_bp, 
-                diastolic_bp=diastolic_bp, 
-                blood_glucose=blood_glucose, 
-                body_temp=body_temp, 
-                heart_rate=heart_rate
+                age=age,
+                systolic_bp=systolic_bp,
+                diastolic_bp=diastolic_bp,
+                blood_glucose=blood_glucose,
+                body_temp=body_temp,
+                heart_rate=heart_rate,
             )
-            
+
             if df_testing_lime is None:
                 st.error("🚨 **[DATA ERROR]** Failed to prepare the input metrics for LIME explanation.")
                 st.stop()
@@ -251,7 +267,7 @@ if submitted:
                 {html_data}
             </div>
             """
-            
+
             # Render the generated LIME HTML output directly inside the Streamlit UI
             components.html(lime_html_with_bg, height=850, scrolling=True)
 
@@ -270,17 +286,17 @@ if submitted:
         if error_type == "KeyError" or "key" in error_msg:
             st.error(f"🚨 **[DATA ERROR] {error_type}:** A required data field is missing. Details: `{error_raw}`")
             st.stop()
-        
+
         # 2. Handling Data Type Mismatches
         elif error_type == "TypeError" or "type" in error_msg:
             st.error(f"🚨 **[DATA ERROR] {error_type}:** Incorrect data type passed to the model. Details: `{error_raw}`")
             st.stop()
-        
+
         # 3. Handling Value/Shape Mismatch
         elif error_type == "ValueError" or "value" in error_msg or "shape" in error_msg:
             st.error(f"🚨 **[MODEL ERROR] {error_type}:** The input data shape or value does not match the model's requirements. Details: `{error_raw}`")
             st.stop()
-        
+
         # 4. Handling Corrupted Model Objects
         elif error_type == "AttributeError" or "attribute" in error_msg:
             st.error(f"🚨 **[SYSTEM ERROR] {error_type}:** Internal model architecture error. Details: `{error_raw}`")
@@ -290,28 +306,29 @@ if submitted:
         elif error_type == "NotFittedError" or "fitted" in error_msg:
             st.error(f"🚨 **[MODEL ERROR] {error_type}:** The loaded machine learning model is not trained. Details: `{error_raw}`")
             st.stop()
-        
+
         # 6. Fallback for any other UI/Local errors
         else:
             st.error(f"🚨 **[UNKNOWN ERROR] {error_type}:** An unexpected system error occurred during execution. Details: `{error_raw}`")
             st.stop()
 
+
 # ==============================================================================
-# FOOTER CONFIGURATION
+# 4. FOOTER CONFIGURATION
 # ==============================================================================
 st.markdown("<br><br>", unsafe_allow_html=True)
 st.markdown("---")
 
 st.markdown(
-    f"""
+    """
     <div style='text-align: center; color: #A0AEC0; font-size: 14px; font-family: sans-serif; padding-bottom: 20px;'>
         <p style='margin-bottom: 8px;'>
             🛠️ <strong>Built With:</strong> Frontend UI (Streamlit) | Machine Learning (Scikit-Learn) | Explainable AI (LIME) | Data Processing (Pandas & Numpy)
         </p>
         <p style='margin-bottom: 8px;'>
-            👨‍💻 Developed by <strong>Silvio Christian Joe</strong> &nbsp;|&nbsp; <a href='https://github.com/viochris' target='_blank' style='color: #00C9FF; text-decoration: none;'>GitHub (@viochris)</a>
+            👨‍💻 Developed by <strong>Silvio Christian Joe</strong>  |  <a href='https://github.com/viochris' target='_blank' style='color: #00C9FF; text-decoration: none;'>GitHub (@viochris)</a>
         </p>
     </div>
     """,
-    unsafe_allow_html=True
+    unsafe_allow_html=True,
 )
