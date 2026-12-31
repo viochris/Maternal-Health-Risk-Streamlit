@@ -11,15 +11,15 @@
 
 ## 📌 Overview
 
-**Maternal Health Risk Predictor** is an interactive clinical risk-triage web application that estimates pregnancy-related health risk across three categories—**Low Risk**, **Mid Risk**, and **High Risk**—from six routine physiological vital signs. It is designed both for people who want to test how an explainable tabular machine learning model reacts to clinical measurements and for engineers who want to inspect how the very same model behaves when shipped under two different software architectures. Every prediction is returned together with class-wise probability percentages, visual progress bars, and an embedded **LIME** explanation so that the reasoning behind each assessment stays visible instead of hidden inside a black box.
+**Maternal Health Risk Predictor** is an interactive clinical risk-triage web application that estimates pregnancy-related health risk across three categories (**Low Risk**, **Mid Risk**, and **High Risk**) from six routine physiological vital signs. It is designed both for people who want to test how an explainable tabular machine learning model reacts to clinical measurements and for engineers who want to inspect how the very same model behaves when shipped under two different software architectures. Every prediction is returned together with class-wise probability percentages, visual progress bars, and an embedded **LIME** explanation so that the reasoning behind each assessment stays visible instead of hidden inside a black box.
 
 What makes this repository unusual is that it contains **two parallel Streamlit frontends** sharing the same form, styling, validation boundaries, and trained CatBoost pipeline. The **Monolithic In-Process Edition** (`Not_API/`) loads the serialized model artifacts directly into Python memory and performs preprocessing, inference, and LIME generation locally with zero network round-trips. The **Decoupled Microservice Client** (`Use_API/`) contains no model files at all; instead, it packages the six vital signs into a form-encoded HTTP payload and sends sequential `POST /predict` and `POST /explain` requests to a remote FastAPI backend service.
 
 Because both editions sit side by side in a single repository with nearly identical user interfaces, a reviewer can compare their architecture, dependency footprint, latency behavior, and exception-handling strategies directly in code. The monolithic edition runs entirely from the artifacts committed in `Maternal-Health-Risk-Model/`, meaning there are no external keys, databases, or paid APIs required to run it locally or try the hosted version in a browser.
 
 ### 🔗 Live Deployments
-* **Monolithic Direct Application (Fully Functional):** [maternal-health-risk-app-no-api.streamlit.app](https://maternal-health-risk-app-no-api.streamlit.app/) — this hosted version executes preprocessing, CatBoost inference, and LIME explanations directly inside the Streamlit process using `Not_API/function.py` and the local artifacts in `Maternal-Health-Risk-Model/`. Nothing needs to be installed, and you can adjust any of the six vital signs repeatedly to observe how both the predicted tier and the LIME feature weights shift.
-* **API-Consumer Client Application (Demonstration Only):** [maternal-health-risk-app-use-api.streamlit.app](https://maternal-health-risk-app-use-api.streamlit.app/) — this hosted version targets the legacy FastAPI Hugging Face Space (`https://silvio0-maternal-health-api.hf.space`), which is currently inactive (`HTTP 404`). Submitting the form on this variant intentionally surfaces the client's structured `[API Error]` / `[NETWORK ERROR]` handling rather than live inference, illustrating how a decoupled frontend fails safely when an upstream service goes down.
+* **Monolithic Direct Application (Fully Functional):** [maternal-health-risk-app-no-api.streamlit.app](https://maternal-health-risk-app-no-api.streamlit.app/): this hosted version executes preprocessing, CatBoost inference, and LIME explanations directly inside the Streamlit process using `Not_API/function.py` and the local artifacts in `Maternal-Health-Risk-Model/`. Nothing needs to be installed, and you can adjust any of the six vital signs repeatedly to observe how both the predicted tier and the LIME feature weights shift.
+* **API-Consumer Client Application (Demonstration Only):** [maternal-health-risk-app-use-api.streamlit.app](https://maternal-health-risk-app-use-api.streamlit.app/): this hosted version targets the legacy FastAPI Hugging Face Space (`https://silvio0-maternal-health-api.hf.space`), which is currently inactive (`HTTP 404`). Submitting the form on this variant intentionally surfaces the client's structured `[API Error]` / `[NETWORK ERROR]` handling rather than live inference, illustrating how a decoupled frontend fails safely when an upstream service goes down.
 
 > ⚠️ **Medical Disclaimer:** This project is built strictly for educational, architectural, and portfolio demonstration purposes. Its model was trained on a small historical dataset of 452 cleaned records from rural Bangladesh and is **not** a medical device. It must never be used to diagnose, screen, prescribe, or replace consultation with a qualified healthcare professional, midwife, or obstetrician.
 
@@ -27,10 +27,10 @@ Because both editions sit side by side in a single repository with nearly identi
 
 ## ✨ Key Features
 
-* 🏗️ **Side-by-side dual architecture.** Both `Not_API/` and `Use_API/` present the exact same clinical input form, dark-mode hero header, result card, progress bars, and LIME panel layout while executing completely different backends under the hood. Reading the two folders next to each other makes the practical trade-offs between monolithic and decoupled microservice deployments concrete—covering artifact caching, timeout configuration, HTTP payload validation, and network failure modes without requiring you to jump across separate repositories.
+* 🏗️ **Side-by-side dual architecture.** Both `Not_API/` and `Use_API/` present the exact same clinical input form, dark-mode hero header, result card, progress bars, and LIME panel layout while executing completely different backends under the hood. Reading the two folders next to each other makes the practical trade-offs between monolithic and decoupled microservice deployments concrete, covering artifact caching, timeout configuration, HTTP payload validation, and network failure modes without requiring you to jump across separate repositories.
 * 🩺 **Three-tier maternal risk triage.** Classifies six physiological measurements into **Low Risk**, **Mid Risk**, or **High Risk** using a hyperparameter-tuned CatBoost pipeline. Alongside the winning tier label, the dashboard renders exact rounded percentages for every class and three horizontal `st.progress` bars. Showing the full distribution rather than only the top label helps a reader distinguish a decisive prediction from a borderline case where two risk tiers sit close together.
 * 🧠 **Embedded dark-mode LIME explanations.** After every prediction, `LimeTabularExplainer` estimates which preprocessed vital signs pushed the specific patient record toward or away from each of the three risk classes. The generated HTML/SVG chart is wrapped inside a custom dark-themed container (`components.html(..., height=850, scrolling=True)`) with CSS overrides that brighten SVG text, table borders, and labels so the explanation remains legible against the dashboard palette.
-* 🛡️ **Structured, category-specific error routing.** Instead of letting Python dump raw tracebacks onto the screen, both editions classify runtime failures into explicit categories—`DATA ERROR`, `MODEL ERROR`, `LIME ERROR`, `API ERROR`, `NETWORK ERROR`, `TIMEOUT ERROR`, `PAYLOAD ERROR`, and `SYSTEM ERROR`—before halting cleanly via `st.stop()`. Every alert includes the exception type and a short explanation so a developer or reviewer immediately knows which layer failed and why.
+* 🛡️ **Structured, category-specific error routing.** Instead of letting Python dump raw tracebacks onto the screen, both editions classify runtime failures into explicit categories (`DATA ERROR`, `MODEL ERROR`, `LIME ERROR`, `API ERROR`, `NETWORK ERROR`, `TIMEOUT ERROR`, `PAYLOAD ERROR`, and `SYSTEM ERROR`) before halting cleanly via `st.stop()`. Every alert includes the exception type and a short explanation so a developer or reviewer immediately knows which layer failed and why.
 * ⚡ **Cached local loading & portable artifact paths.** In `Not_API/function.py`, `@st.cache_resource` ensures `best_hp_model.joblib`, `lime_training_data.npy`, and `feature_names.joblib` are read from disk only once per server process rather than reloaded on every user interaction. Artifact paths are constructed dynamically via `Path(__file__).resolve().parent.parent / "Maternal-Health-Risk-Model"`, so the monolithic app launches reliably whether invoked from the repository root or from inside the `Not_API/` directory.
 * 📝 **Batched form submission with range guards.** Wrapping all six physiological inputs inside `st.form("maternal_health_form")` prevents Streamlit from triggering unnecessary reruns or repeated network calls while a user adjusts individual sliders and number fields. Every input also enforces physiological minimum and maximum bounds matching the training dataset, preventing impossible typos such as negative blood pressure or zero heart rate from silently reaching the model.
 
@@ -40,7 +40,7 @@ Because both editions sit side by side in a single repository with nearly identi
 
 Pregnancy-related complications such as preeclampsia, gestational hypertension, and elevated blood glucose often emerge gradually through subtle shifts across routine vital signs before escalating into acute medical emergencies. In well-staffed urban hospitals, continuous monitoring and specialist review catch many of these changes early. In rural or resource-constrained clinics, however, frontline staff frequently manage high patient loads with limited equipment and time, which makes fast, consistent first-pass risk triage genuinely valuable as a decision-support aid.
 
-At the same time, simply training a classifier inside a notebook rarely solves the real deployment problem. Two obstacles appear as soon as a predictive model moves closer to actual users. First, clinicians and reviewers are understandably reluctant to trust a "High Risk" label when the system provides zero explanation of which measurements drove that warning. Second, engineering teams have to decide how to package and serve both the model and its explainability step—balancing the simplicity and speed of an in-process monolith against the isolation, reusability, and added network complexity of a FastAPI microservice.
+At the same time, simply training a classifier inside a notebook rarely solves the real deployment problem. Two obstacles appear as soon as a predictive model moves closer to actual users. First, clinicians and reviewers are understandably reluctant to trust a "High Risk" label when the system provides zero explanation of which measurements drove that warning. Second, engineering teams have to decide how to package and serve both the model and its explainability step, balancing the simplicity and speed of an in-process monolith against the isolation, reusability, and added network complexity of a FastAPI microservice.
 
 | Question | Does This Project Answer It? | How |
 | :--- | :--- | :--- |
@@ -56,7 +56,7 @@ At the same time, simply training a classifier inside a notebook rarely solves t
 
 This project was created to bridge two skills that are often practiced in isolation: **interpretable tabular machine learning** and **production-minded deployment architecture**. Many portfolio projects stop once a notebook prints an accuracy table, leaving the trained model unusable to anyone who does not write Python. Turning the serialized pipeline into a clean browser form makes the model immediately interactive, testable, and open to scrutiny.
 
-Building both `Not_API/` and `Use_API/` inside one repository was a deliberate learning exercise as well. Running inference locally is effortless for a single Streamlit app, yet real teams frequently need to expose a trained model over HTTP so web apps, mobile apps, and internal dashboards can share one versioned service. Implementing both patterns over the exact same model inputs makes those trade-offs concrete—showing how fast local RAM caching feels compared with sequential `/predict` and `/explain` HTTP calls, and how much extra timeout, JSON parsing, and connection error handling a REST client requires once a remote server sits between the UI and the model.
+Building both `Not_API/` and `Use_API/` inside one repository was a deliberate learning exercise as well. Running inference locally is effortless for a single Streamlit app, yet real teams frequently need to expose a trained model over HTTP so web apps, mobile apps, and internal dashboards can share one versioned service. Implementing both patterns over the exact same model inputs makes those trade-offs concrete, showing how fast local RAM caching feels compared with sequential `/predict` and `/explain` HTTP calls, and how much extra timeout, JSON parsing, and connection error handling a REST client requires once a remote server sits between the UI and the model.
 
 ---
 
@@ -71,7 +71,7 @@ Building both `Not_API/` and `Use_API/` inside one repository was a deliberate l
 | **Running screening across hundreds of patients at once** | Not met | Single-patient manual form only (`N=1`) | Batch CSV upload and export are left as future work |
 | **Providing clinical diagnosis or real-time monitoring** | Not met | Outside the scope of this educational demonstration | Clinical decisions require qualified medical professionals and validated devices |
 
-In short, the repository lowers the barrier to inspecting both a clinical tabular classifier and its deployment architecture. It demonstrates the full mechanics of safe artifact loading, form-batched inference, local explainability, and REST client resilience—while staying completely transparent about the modeling and hosting limitations that separate a portfolio showcase from a production healthcare tool.
+In short, the repository lowers the barrier to inspecting both a clinical tabular classifier and its deployment architecture. It demonstrates the full mechanics of safe artifact loading, form-batched inference, local explainability, and REST client resilience, while staying completely transparent about the modeling and hosting limitations that separate a portfolio showcase from a production healthcare tool.
 
 ---
 
@@ -112,7 +112,7 @@ Loading serialized scikit-learn pipelines and NumPy background matrices repeated
 ## 📖 How to Use the App
 
 1. **Open the live monolithic app** (or launch `Not_API/streamlit_app.py` locally) and review the six default baseline vital signs shown in the two-column form. Each input includes a small help tooltip explaining its clinical meaning and unit, so you can quickly distinguish systolic from diastolic blood pressure and notice that body temperature is entered in **Fahrenheit (`°F`)** rather than Celsius.
-2. **Adjust the patient metrics** within the enforced physiological ranges and click **Analyze Health Risk**. Nothing is computed while you type, so you can change multiple fields—for example, raising systolic blood pressure and blood glucose together—before sending a single clean request through the pipeline.
+2. **Adjust the patient metrics** within the enforced physiological ranges and click **Analyze Health Risk**. Nothing is computed while you type, so you can change multiple fields (for example, raising systolic blood pressure and blood glucose together) before sending a single clean request through the pipeline.
 3. **Read the prediction card and all three progress bars together.** Check not only the uppercase winning label, but also how close the runner-up tier sits in percentage terms. A prediction where Low Risk is `51%` and High Risk is `44%` carries far more uncertainty than a decisive `90%` result, even though both display one winning label at the top.
 4. **Scroll through the AI Decision Breakdown panel** directly below the progress bars to inspect the LIME explanation. Look at which vital signs appear with the longest bars pushing toward or away from each class, and treat those bars as clues about how the *model* reacted to the numbers rather than proof of medical causation.
 
@@ -129,7 +129,7 @@ Loading serialized scikit-learn pipelines and NumPy background matrices repeated
 
 ### 🔍 How to Read the Result Correctly
 * **Predicted Risk Level** is the class (`low risk`, `mid risk`, or `high risk`) with the highest estimated probability out of the three outputs returned by `best_hp_model.predict()`. In `Not_API/function.py`, predictions are explicitly flattened via `np.array(y_pred).flatten()` to prevent shape bugs between estimators like CatBoost (which can return 2D arrays) and scikit-learn classifiers (which return 1D arrays).
-* **Probability Breakdown & Progress Bars** show how the model distributed `100%` probability across all three classes simultaneously. Remember that these percentages reflect patterns learned from 452 cleaned historical records and have **not** been externally calibrated on a large hospital cohort—they should be read as relative model confidence, not exact clinical odds.
+* **Probability Breakdown & Progress Bars** show how the model distributed `100%` probability across all three classes simultaneously. Remember that these percentages reflect patterns learned from 452 cleaned historical records and have **not** been externally calibrated on a large hospital cohort; they should be read as relative model confidence, not exact clinical odds.
 * **Model Confidence Score** equals the probability of whichever risk tier won (`max(y_pred_proba)`). A high confidence score means the model saw strong separation inside its training feature space, not that the label is guaranteed to be medically correct on an unseen patient.
 
 ---
@@ -220,7 +220,7 @@ In `Not_API/function.py`, `explain()` separates the serialized scikit-learn pipe
 
 | Service or Component | Used For | Needed From You |
 | :--- | :--- | :--- |
-| **Streamlit Community Cloud** | Hosting both live demos (`No-API` and `Use-API`) | Nothing required—open either link directly in a browser |
+| **Streamlit Community Cloud** | Hosting both live demos (`No-API` and `Use-API`) | Nothing required; open either link directly in a browser |
 | **Local Model Artifacts** | Running `Not_API/` offline with zero external services | Already committed inside `Maternal-Health-Risk-Model/` |
 | **Legacy FastAPI Space** | Target backend for `Use_API/streamlit_app.py` | Currently inactive (`HTTP 404`); swap URL to point at your own API if desired |
 | **GitHub** | Version control for code, artifacts, and screenshots | Git only when cloning to run locally |
@@ -285,13 +285,13 @@ pip install -r requirements.txt
 
 #### 4. Launch Either Edition
 
-**Option A — Monolithic In-Process App (Recommended):**
+**Option A: Monolithic In-Process App (Recommended)**
 ```bash
 streamlit run Not_API/streamlit_app.py
 ```
 This opens the dashboard in your browser (typically `http://localhost:8501`). Because `Not_API/function.py` resolves `Maternal-Health-Risk-Model/` relative to its own file path via `Path(__file__).resolve().parent.parent`, the command also works if you first run `cd Not_API` and then `streamlit run streamlit_app.py`.
 
-**Option B — Microservice Client App (Architectural / Error-Handling Demo):**
+**Option B: Microservice Client App (Architectural / Error-Handling Demo)**
 ```bash
 streamlit run Use_API/streamlit_app.py
 ```
@@ -338,7 +338,7 @@ Remember that `MATERNAL_HEALTH_RISK_BASE_URL` in `Use_API/streamlit_app.py` poin
 ## 💡 Suggestions
 
 ### For Users
-Use the app to explore how routine vital signs move both the three-class probabilities and the LIME feature weights—never as a medical checkup. Pay close attention to all three progress bars instead of only the top label, especially when **Mid Risk** sits close to **Low Risk** or **High Risk**. Always avoid entering identifiable personal medical information into public demos hosted on shared free infrastructure.
+Use the app to explore how routine vital signs move both the three-class probabilities and the LIME feature weights, never as a medical checkup. Pay close attention to all three progress bars instead of only the top label, especially when **Mid Risk** sits close to **Low Risk** or **High Risk**. Always avoid entering identifiable personal medical information into public demos hosted on shared free infrastructure.
 
 ### For Future Development
 * **Extract shared UI helpers** into a common module imported by both `Not_API/` and `Use_API/` to eliminate duplicated CSS, form inputs, and result-card rendering, making visual maintenance safer and faster.
