@@ -1,8 +1,8 @@
 # 🩺 Maternal Health Risk Predictor | Dual-Architecture Streamlit & LIME XAI
 
-![Python](https://img.shields.io/badge/Python-3.8%2B-blue?style=flat&logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.12%2B-blue?style=flat&logo=python&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.69.0-FF4B4B?style=flat&logo=streamlit&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.100%2B-009688?style=flat&logo=fastapi&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-Client-009688?style=flat&logo=fastapi&logoColor=white)
 ![Scikit-Learn](https://img.shields.io/badge/scikit--learn-1.6.1-F7931E?style=flat&logo=scikit-learn&logoColor=white)
 ![CatBoost](https://img.shields.io/badge/CatBoost-1.2.10-yellowgreen?style=flat)
 ![LIME](https://img.shields.io/badge/XAI-LIME-purple?style=flat)
@@ -29,7 +29,7 @@ Because both editions sit side by side in a single repository with nearly identi
 
 * 🏗️ **Side-by-side dual architecture.** Both `Not_API/` and `Use_API/` present the exact same clinical input form, dark-mode hero header, result card, progress bars, and LIME panel layout while executing completely different backends under the hood. Reading the two folders next to each other makes the practical trade-offs between monolithic and decoupled microservice deployments concrete, covering artifact caching, timeout configuration, HTTP payload validation, and network failure modes without requiring you to jump across separate repositories.
 * 🩺 **Three-tier maternal risk triage.** Classifies six physiological measurements into **Low Risk**, **Mid Risk**, or **High Risk** using a hyperparameter-tuned CatBoost pipeline. Alongside the winning tier label, the dashboard renders exact rounded percentages for every class and three horizontal `st.progress` bars. Showing the full distribution rather than only the top label helps a reader distinguish a decisive prediction from a borderline case where two risk tiers sit close together.
-* 🧠 **Embedded dark-mode LIME explanations.** After every prediction, `LimeTabularExplainer` estimates which preprocessed vital signs pushed the specific patient record toward or away from each of the three risk classes. The generated HTML/SVG chart is wrapped inside a custom dark-themed container (`components.html(..., height=850, scrolling=True)`) with CSS overrides that brighten SVG text, table borders, and labels so the explanation remains legible against the dashboard palette.
+* 🧠 **Embedded dark-mode LIME explanations.** After every prediction, `LimeTabularExplainer` estimates which vital signs, shown in their original units, pushed the specific patient record toward or away from each of the three risk classes. The generated HTML/SVG chart is wrapped inside a custom dark-themed container (`components.html(..., height=850, scrolling=True)`) with CSS overrides that brighten SVG text, table borders, and labels so the explanation remains legible against the dashboard palette.
 * 🛡️ **Structured, category-specific error routing.** Instead of letting Python dump raw tracebacks onto the screen, both editions classify runtime failures into explicit categories (`DATA ERROR`, `MODEL ERROR`, `LIME ERROR`, `API ERROR`, `NETWORK ERROR`, `TIMEOUT ERROR`, `PAYLOAD ERROR`, and `SYSTEM ERROR`) before halting cleanly via `st.stop()`. Every alert includes the exception type and a short explanation so a developer or reviewer immediately knows which layer failed and why.
 * ⚡ **Cached local loading & portable artifact paths.** In `Not_API/function.py`, `@st.cache_resource` ensures `best_hp_model.joblib`, `lime_training_data.npy`, and `feature_names.joblib` are read from disk only once per server process rather than reloaded on every user interaction. Artifact paths are constructed dynamically via `Path(__file__).resolve().parent.parent / "Maternal-Health-Risk-Model"`, so the monolithic app launches reliably whether invoked from the repository root or from inside the `Not_API/` directory.
 * 📝 **Batched form submission with range guards.** Wrapping all six physiological inputs inside `st.form("maternal_health_form")` prevents Streamlit from triggering unnecessary reruns or repeated network calls while a user adjusts individual sliders and number fields. Every input also enforces physiological minimum and maximum bounds matching the training dataset, preventing impossible typos such as negative blood pressure or zero heart rate from silently reaching the model.
@@ -166,7 +166,7 @@ Reporting macro-averaged precision, recall, and F1 alongside overall accuracy is
 
 ### 3. Local Explainability (LIME XAI Panel)
 ![LIME Explanation](assets/lime_explanation.png)
-*The scrollable AI Decision Breakdown panel embeds LIME's interactive tabular explanation inside a custom dark-mode container with targeted CSS overrides for SVG labels, tables, and borders. Rather than showing only a final label, the panel reveals how each preprocessed physiological feature pushed the model's probability toward or away from the predicted risk tiers, helping reviewers inspect whether the reasoning aligns with basic clinical intuition.*
+*The scrollable AI Decision Breakdown panel embeds LIME's interactive tabular explanation inside a custom dark-mode container with targeted CSS overrides for SVG labels, tables, and borders. Rather than showing only a final label, the panel reveals how each physiological measurement, shown in its original unit, pushed the model's probability toward or away from the predicted risk tiers, helping reviewers inspect whether the reasoning aligns with basic clinical intuition.*
 
 ---
 
@@ -199,7 +199,7 @@ flowchart TD
 ```
 
 ### How `explain()` Works Internally
-In `Not_API/function.py`, `explain()` separates the serialized scikit-learn pipeline into `best_model.named_steps["Preprocessing"]` and `best_model.named_steps["Model"]`. Separating those two stages allows `LimeTabularExplainer` to sample perturbations directly inside the already-preprocessed numeric feature space represented by `lime_training_data.npy`, rather than attempting to perturb raw unscaled inputs. The single patient row is transformed using the exact same fitted preprocessor, converted to a 1D vector (`status_processed[0]`), and explained against `ml_model.predict_proba` with `num_features=10`, `top_labels=3`, and fixed `random_state=42` for reproducible output.
+In `Not_API/function.py`, `explain()` separates the serialized scikit-learn pipeline into `best_model.named_steps["Preprocessing"]` and `best_model.named_steps["Model"]`. The background data in `lime_training_data.npy` is stored in standardized form, so the fitted `Standard Scaler` first inverse-transforms it back into original clinical units. `LimeTabularExplainer` then creates its variations in those units, and a small wrapper called `predict_original` applies the preprocessor again just before `ml_model.predict_proba`. The model therefore receives the same kind of input as during training, while the chart shows readable thresholds. The explanation uses `num_features=10`, covers all three classes, and fixes `random_state=42` for reproducible output.
 
 ---
 
@@ -255,7 +255,7 @@ No database, user login, payment account, or LLM API key is needed anywhere in t
 ## 💻 Installation & Reproduction Steps
 
 ### 📋 Prerequisites
-* **Python 3.8 or newer** (Python 3.10–3.12 recommended) and `pip`. Creating an isolated virtual environment is strongly recommended because serialized scikit-learn and CatBoost pipelines are sensitive to library version drift, and `requirements.txt` pins exact versions (`scikit-learn==1.6.1`, `catboost==1.2.10`, `joblib==1.6.0`, etc.) to prevent unpickling errors.
+* **Python 3.12 or newer** (the pinned NumPy and SciPy versions do not install on older releases) and `pip`. Creating an isolated virtual environment is strongly recommended because serialized scikit-learn and CatBoost pipelines are sensitive to library version drift, and `requirements.txt` pins exact versions (`scikit-learn==1.6.1`, `catboost==1.2.10`, `joblib==1.6.0`, etc.) to prevent unpickling errors.
 * **No API keys or datasets are needed** for running the monolithic application (`Not_API/`). All three model artifacts are already bundled inside `Maternal-Health-Risk-Model/`, so you can launch live predictions immediately after installing dependencies.
 
 ### 🛠️ Run Locally
