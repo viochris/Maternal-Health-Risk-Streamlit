@@ -148,7 +148,7 @@ Both deployment editions serve the exact same hyperparameter-tuned **3-class Cat
 | **Macro Precision** | **64.95%** |
 | **Macro Recall** | **63.07%** |
 | **Macro F1-Score** | **63.13%** |
-| **Log Loss** | **0.6590** |
+| **Log Loss** | **0.6586** |
 
 Reporting macro-averaged precision, recall, and F1 alongside overall accuracy is essential here because performance is uneven across the three risk tiers. In particular, the **Mid Risk** class sits squarely between Low Risk and High Risk with substantial overlap in age, blood pressure, and glucose values, resulting in a noticeably lower per-class F1-score (~`0.29`). Treating overall accuracy (`71.00%`) as the sole headline metric would hide that weakness, which is why macro scores and the **Mid Risk** caveat are called out explicitly throughout this repository.
 
