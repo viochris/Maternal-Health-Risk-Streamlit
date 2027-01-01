@@ -17,7 +17,12 @@ import streamlit as st
 # ==============================================================================
 # 1. MODEL LOADING
 # ==============================================================================
-MODEL_DIR = Path(__file__).resolve().parent.parent / "Maternal-Health-Risk-Model"
+_HERE = Path(__file__).resolve().parent
+MODEL_DIR = (
+    _HERE / "Maternal-Health-Risk-Model"
+    if (_HERE / "Maternal-Health-Risk-Model").exists()
+    else _HERE.parent / "Maternal-Health-Risk-Model"
+)
 @st.cache_resource
 def load_models():
     """
