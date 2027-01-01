@@ -19,7 +19,7 @@ Because both editions sit side by side in a single repository with nearly identi
 
 ### 🔗 Live Deployments
 * **Monolithic Direct Application (Fully Functional):** [maternal-health-risk-app-no-api.streamlit.app](https://maternal-health-risk-app-no-api.streamlit.app/): this hosted version executes preprocessing, CatBoost inference, and LIME explanations directly inside the Streamlit process using `Not_API/function.py` and the local artifacts in `Maternal-Health-Risk-Model/`. Nothing needs to be installed, and you can adjust any of the six vital signs repeatedly to observe how both the predicted tier and the LIME feature weights shift.
-* **API-Consumer Client Application (Demonstration Only):** [maternal-health-risk-app-use-api.streamlit.app](https://maternal-health-risk-app-use-api.streamlit.app/): this hosted version targets the legacy FastAPI Hugging Face Space (`https://silvio0-maternal-health-api.hf.space`), which is currently inactive (`HTTP 404`). Submitting the form on this variant intentionally surfaces the client's structured `[API Error]` / `[NETWORK ERROR]` handling rather than live inference, illustrating how a decoupled frontend fails safely when an upstream service goes down.
+* **API-Consumer Client Application (Demonstration Only):** [maternal-health-risk-app-use-api.streamlit.app](https://maternal-health-risk-app-use-api.streamlit.app/): this hosted version uses a **placeholder/example backend URL** (`https://silvio0-maternal-health-api.hf.space`, not an active hosted server, returns `HTTP 404`) showing where you would insert your own live FastAPI URL. Submitting the form on this variant intentionally surfaces the client's structured `[API Error]` / `[NETWORK ERROR]` handling, illustrating how a decoupled frontend fails safely when an upstream service is unavailable.
 
 > ⚠️ **Medical Disclaimer:** This project is built strictly for educational, architectural, and portfolio demonstration purposes. Its model was trained on a small historical dataset of 452 cleaned records from rural Bangladesh and is **not** a medical device. It must never be used to diagnose, screen, prescribe, or replace consultation with a qualified healthcare professional, midwife, or obstetrician.
 
@@ -295,7 +295,7 @@ This opens the dashboard in your browser (typically `http://localhost:8501`). Be
 ```bash
 streamlit run Use_API/streamlit_app.py
 ```
-Remember that `MATERNAL_HEALTH_RISK_BASE_URL` in `Use_API/streamlit_app.py` points to the legacy Hugging Face Space (`https://silvio0-maternal-health-api.hf.space`), which is currently offline (`HTTP 404`). Submitting the form will demonstrate the client's API error handler unless you point that constant at a running FastAPI backend exposing `/predict` and `/explain`.
+Remember that `MATERNAL_HEALTH_RISK_BASE_URL` in `Use_API/streamlit_app.py` is set to a **placeholder/example URL** (`https://silvio0-maternal-health-api.hf.space`, returns `HTTP 404`). Replace that value with your own deployed FastAPI backend URL exposing `/predict` and `/explain` to run live inference; otherwise, submitting the form intentionally demonstrates the client's structured API error handler.
 
 ---
 
@@ -322,7 +322,7 @@ Remember that `MATERNAL_HEALTH_RISK_BASE_URL` in `Use_API/streamlit_app.py` poin
 ## ⚠️ System Limitations
 
 ### 🏗️ Architectural Limitations
-* **Inactive remote backend for `Use_API/`.** The legacy Hugging Face Space referenced in `Use_API/streamlit_app.py` (`https://silvio0-maternal-health-api.hf.space`) currently returns `HTTP 404`. That variant remains intentionally published as an architectural blueprint and error-handling reference while `Not_API/` serves the working live deployment.
+* **Placeholder backend URL for `Use_API/`.** The `MATERNAL_HEALTH_RISK_BASE_URL` value in `Use_API/streamlit_app.py` (`https://silvio0-maternal-health-api.hf.space`) is an example placeholder rather than an actively hosted backend (returns `HTTP 404`). Replace it with your own running FastAPI URL to enable live remote inference; as shipped, that variant serves as an architectural blueprint and error-handling reference while `Not_API/` serves the working live deployment.
 * **Code duplication across editions.** Hero CSS, form input definitions, physiological validation bounds, result-card HTML, and LIME dark-mode CSS overrides are maintained independently inside both `Not_API/streamlit_app.py` and `Use_API/streamlit_app.py`. Any future UI update must currently be edited in both files to stay visually consistent.
 * **Single-instance inference only (`N=1`).** Both apps evaluate one manually entered patient profile per submission. There is currently no batch CSV upload, automated summary report, or export feature for reviewing multiple records at once.
 * **Sequential LIME execution overhead.** Generating LIME explanations runs synchronously only after the prediction call finishes (and triggers a second HTTP request in `Use_API/`). On free CPU-only hosting or slow connections, this sequential step noticeably increases end-to-end wait time.
