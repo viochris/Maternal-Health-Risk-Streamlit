@@ -277,6 +277,7 @@ def explain(
 
         # LIME creates variations in original units, so scale them before the model sees them
         def predict_original(rows):
+            # LIME fills constant bins with 0, so replace it with the real minimum value
             rows = np.where(rows == 0, background.min(axis=0), rows)
             frame = pd.DataFrame(rows, columns=list(features))
             return ml_model.predict_proba(preprocessor.transform(frame))
